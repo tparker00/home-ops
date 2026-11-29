@@ -12,11 +12,14 @@
 ##   ambiguous anything else (timeout rc 124/143 GNU/BusyBox, EIO /
 ##            "Input/output error", ...).
 ##            No immediate delete: MountWatchdogSuspect event each cycle plus a
-##            per-PV streak counter; AMBIGUOUS_LIMIT consecutive ambiguous
-##            cycles (10 x 30s ~ 5 min) -> delete pod + MountWatchdogRestart
-##            ("sustained ambiguous failure xN"). A master blip recovers inside
-##            the window; a genuinely wedged mount still gets healed. Any
-##            healthy stat resets the streak.
+##            per-PV first-seen timestamp; AMBIGUOUS_SECONDS of sustained
+##            ambiguity (wall clock, default 300s) -> delete pod +
+##            MountWatchdogRestart ("sustained ambiguous failure Ns"). Wall-clock
+##            rather than cycle-count: measured cycles run 41-57s, not the 30s
+##            interval, so a 10-cycle streak took ~8 min, not the documented 5
+##            (verified live 2026-11-29 during the moosefs upgrade). A master
+##            blip recovers inside the window; a genuinely wedged mount still
+##            gets healed. Any healthy stat resets the timer.
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -69,7 +72,7 @@ spec:
               INTERVAL="${CHECK_INTERVAL:-30}"
               STAT_TIMEOUT="${STAT_TIMEOUT:-20}"
               MAX_ACTIONS="${MAX_ACTIONS_PER_CYCLE:-5}"
-              AMBIGUOUS_LIMIT="${AMBIGUOUS_LIMIT:-10}"
+              AMBIGUOUS_SECONDS="${AMBIGUOUS_SECONDS:-300}"
               CACHE=/tmp/mw-cache
               PODLIST=/tmp/mw-pods.txt
               mkdir -p "$CACHE"
@@ -155,7 +158,7 @@ spec:
                 if [ "$_trc" -eq 124 ] || [ "$_trc" -eq 143 ]; then :; else log "NOTE: timeout(1) unusable — stat runs unguarded"; STAT_TIMEOUT=""; fi
               fi
               
-              log "started: interval=${INTERVAL}s statTimeout=${STAT_TIMEOUT:-off} maxActionsPerCycle=${MAX_ACTIONS} ambiguousLimit=${AMBIGUOUS_LIMIT} driver=${MOOSEFS_DRIVER}"
+              log "started: interval=${INTERVAL}s statTimeout=${STAT_TIMEOUT:-off} maxActionsPerCycle=${MAX_ACTIONS} ambiguousSeconds=${AMBIGUOUS_SECONDS} driver=${MOOSEFS_DRIVER}"
               
               while true; do
                 pods=0; checks=0; fails=0; suspects=0; acted=0
@@ -194,22 +197,26 @@ spec:
                     # ambiguous: suspect, don't act — escalate only on a sustained streak
                     fails=$((fails+1))
                     suspects=$((suspects+1))
-                    cnt=0
-                    [ -f "$CACHE/ambiguous_$pv" ] && cnt="$(cat "$CACHE/ambiguous_$pv")"
-                    case "$cnt" in ''|*[!0-9]*) cnt=0;; esac
-                    cnt=$((cnt+1))
-                    printf '%s' "$cnt" > "$CACHE/ambiguous_$pv"
-                    log "MOUNT SUSPECT ns=$ns pod=$name pv=$pv rc=$STAT_RC streak=$cnt/$AMBIGUOUS_LIMIT err='$(echo "$STAT_ERR" | tr '\n' ' ' | cut -c1-100)' — not deleting yet"
-                    emit_event "$ns" "$name" "MountWatchdogSuspect" "mount-watchdog: ambiguous stat failure (rc=$STAT_RC) for claim=$claim pv=$pv on node=$NODE; streak=$cnt/$AMBIGUOUS_LIMIT — not deleting yet"
-                    if [ "$cnt" -ge "$AMBIGUOUS_LIMIT" ]; then
+                    _now=$(date +%s)
+                    first=""
+                    [ -f "$CACHE/ambiguous_$pv" ] && first="$(cat "$CACHE/ambiguous_$pv")"
+                    case "$first" in ''|*[!0-9]*) first="";; esac
+                    if [ -z "$first" ]; then
+                      first=$_now
+                      printf '%s' "$first" > "$CACHE/ambiguous_$pv"
+                    fi
+                    _age=$((_now - first))
+                    log "MOUNT SUSPECT ns=$ns pod=$name pv=$pv rc=$STAT_RC ambiguousAge=${_age}s/$AMBIGUOUS_SECONDS err='$(echo "$STAT_ERR" | tr '\n' ' ' | cut -c1-100)' — not deleting yet"
+                    emit_event "$ns" "$name" "MountWatchdogSuspect" "mount-watchdog: ambiguous stat failure (rc=$STAT_RC) for claim=$claim pv=$pv on node=$NODE; sustained ${_age}s/$AMBIGUOUS_SECONDS — not deleting yet"
+                    if [ "$_age" -ge "$AMBIGUOUS_SECONDS" ]; then
                       if [ "$acted" -ge "$MAX_ACTIONS" ]; then
-                        log "MOUNT SUSPECT ns=$ns pod=$name pv=$pv streak=$cnt — escalation suppressed (max $MAX_ACTIONS/cycle)"
+                        log "MOUNT SUSPECT ns=$ns pod=$name pv=$pv sustained ${_age}s — escalation suppressed (max $MAX_ACTIONS/cycle)"
                         continue
                       fi
                       acted=$((acted+1))
-                      log "MOUNT SUSPECT ns=$ns pod=$name pv=$pv — sustained ambiguous failure x$cnt — deleting pod to force remount"
+                      log "MOUNT SUSPECT ns=$ns pod=$name pv=$pv — sustained ambiguous failure ${_age}s — deleting pod to force remount"
                       kubectl delete pod "$name" -n "$ns" --wait=false >/dev/null 2>&1 || log "WARN: pod delete failed ns=$ns pod=$name"
-                      emit_event "$ns" "$name" "MountWatchdogRestart" "mount-watchdog: sustained ambiguous failure x$cnt (last rc=$STAT_RC) for claim=$claim pv=$pv on node=$NODE; deleted pod=$name to force remount"
+                      emit_event "$ns" "$name" "MountWatchdogRestart" "mount-watchdog: sustained ambiguous failure ${_age}s (last rc=$STAT_RC) for claim=$claim pv=$pv on node=$NODE; deleted pod=$name to force remount"
                       rm -f "$CACHE/ambiguous_$pv"
                     fi
                   done
@@ -228,8 +235,8 @@ spec:
               value: "20"
             - name: MAX_ACTIONS_PER_CYCLE
               value: "5"
-            - name: AMBIGUOUS_LIMIT
-              value: "10"
+            - name: AMBIGUOUS_SECONDS
+              value: "300"
           resources:
             requests:
               cpu: 10m
