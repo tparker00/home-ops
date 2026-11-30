@@ -6,13 +6,9 @@ metadata:
   name: &app syncthing
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: app-template
-      version: 5.3.0
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
+  chartRef:
+    kind: OCIRepository
+    name: syncthing
   dependsOn: []
   maxHistory: 2
   install:
