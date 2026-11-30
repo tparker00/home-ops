@@ -8,7 +8,7 @@ resources:
   - ./grafanadashboard.yaml
   - ./helmrelease.yaml
   - ./rbac.yaml
-  - ./helmrepository.yaml
+  - ./ocirepository.yaml
 configMapGenerator:
   - name: gatus-configmap
     files:

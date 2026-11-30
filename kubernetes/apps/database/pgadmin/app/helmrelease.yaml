@@ -7,14 +7,9 @@ metadata:
   namespace: database
 spec:
   interval: 15m
-  chart:
-    spec:
-      chart: app-template
-      version: 5.2.1
-      interval: 30m
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
+  chartRef:
+    kind: OCIRepository
+    name: pgadmin
 
   maxHistory: 2
   dependsOn: []
