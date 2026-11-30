@@ -6,4 +6,4 @@ resources:
   - ./clustersecretstore-push.yaml
   - ./helmrelease.yaml
   - ./secret.sops.yaml
-  - ./helmrepository.yaml
+  - ./ocirepository.yaml
