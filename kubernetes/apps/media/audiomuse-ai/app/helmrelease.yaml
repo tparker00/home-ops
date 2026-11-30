@@ -7,14 +7,9 @@ metadata:
 spec:
   interval: 30m
   dependsOn: []
-  chart:
-    spec:
-      chart: app-template
-      version: 5.3.0
-      interval: 30m
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
+  chartRef:
+    kind: OCIRepository
+    name: audiomuse-ai
   install:
     remediation:
       retries: 3
