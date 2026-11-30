@@ -7,13 +7,9 @@ metadata:
 spec:
   interval: 30m
   timeout: 15m
-  chart:
-    spec:
-      chart: kube-prometheus-stack
-      version: 94.2.2
-      sourceRef:
-        kind: HelmRepository
-        name: prometheus-community
+  chartRef:
+    kind: OCIRepository
+    name: kube-prometheus-stack
 
   install:
     crds: CreateReplace
