@@ -33,7 +33,7 @@ spec:
           main:
             image:
               repository: ghcr.io/feederbox826/stash-s6
-              tag: hwaccel@sha256:e294f6faf0f5384060609b6e0a196efec360e7bca242d1dc70dd31234a475cbe
+              tag: hwaccel@sha256:126ffc0272a93a277a58c67be9397dd14145d6721131f2487abac8fd211c2b6e
               pullPolicy: IfNotPresent
             env:
               TZ: ${TIMEZONE}
