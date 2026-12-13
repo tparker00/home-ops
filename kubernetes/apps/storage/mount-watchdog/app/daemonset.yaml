@@ -61,7 +61,7 @@ spec:
           # timeout (kill passes through as rc 143), date, printf all present.
           # NB: that image's entrypoint is helm/kubectl-based — the explicit
           # command: below is required; an args-only spec would break.
-          image: ghcr.io/dtzar/helm-kubectl:4.3.0
+          image: ghcr.io/dtzar/helm-kubectl:4.3.3
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "-c"]
           args:
