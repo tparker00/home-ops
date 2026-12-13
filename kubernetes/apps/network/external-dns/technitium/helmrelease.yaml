@@ -25,7 +25,7 @@ spec:
       webhook:
         image:
           repository: ghcr.io/djr747/external-dns-technitium-webhook
-          tag: "2.0.1"
+          tag: "2.0.4"
           pullPolicy: IfNotPresent
         env:
           - name: TECHNITIUM_URL
