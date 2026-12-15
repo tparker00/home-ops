@@ -1,0 +1,29 @@
+---
+# The CNPG webhook defaults bootstrap.recovery.database/owner to "app" when a
+# recovery bootstrap omits them (defaultRecovery in api/v1/cluster_defaults.go),
+# and the in-pod metrics exporter uses that application database as the
+# connection target for its default queries (instance_controller.go:
+# dbname = cluster.GetApplicationDatabaseName()). This cluster has no "app"
+# database — every workload has its own — so every scrape cycle errored with
+# `FATAL: database "app" does not exist`, and the whole default per-database
+# metric family (cnpg_pg_stat_database_*, cnpg_pg_database_size_bytes,
+# cnpg_pg_database_xid_age, ...) was missing from Prometheus.
+#
+# Declaring the application database declaratively keeps it present: the
+# Database CR creates/maintains it, and on a fresh cluster redeploy the
+# recovery job re-creates it too (ShouldRecoveryCreateApplicationDatabase),
+# so bootstrap is idempotent and no manual one-shot is needed.
+#
+# owner is postgres to match the live state (the app DB was recreated by
+# hand and no "app" login role exists on this cluster; the Database
+# controller does not create owner roles — see the stuck tester CR).
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: app
+spec:
+  cluster:
+    name: postgres
+  name: app
+  owner: postgres
+  databaseReclaimPolicy: retain
