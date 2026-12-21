@@ -28,7 +28,7 @@ spec:
           main:
             image:
               repository: ghcr.io/alexta69/metube
-              tag: "2026.12.11"
+              tag: "2026.12.17"
             env:
               DOWNLOAD_DIR: "/downloads"
               STATE_DIR: "/config"
