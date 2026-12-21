@@ -44,6 +44,8 @@ spec:
                   value: "TRUE"
                 - name: POSTGRES_EXTRA_OPTS
                   value: ""
+                - name: BACKUP_KEEP_MINS
+                  value: "120"
               volumeMounts:
                 - name: nas-backups
                   mountPath: /backups
@@ -100,7 +102,8 @@ spec:
                   value: "TRUE"
                 - name: POSTGRES_EXTRA_OPTS
                   value: ""
-
+                - name: BACKUP_KEEP_MINS
+                  value: "120"
               volumeMounts:
                 - name: nas-backups
                   mountPath: /backups
