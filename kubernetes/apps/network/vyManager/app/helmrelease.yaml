@@ -51,7 +51,7 @@ spec:
           backend:
             image:
               repository: ghcr.io/community-vyprojects/vymanager-backend
-              tag: beta@sha256:88d46e6e2de9e1facbc04be523ebc58e06dce3033b51497b31c641b5bb8924ea
+              tag: beta@sha256:d2fe05e5139426babbf18074c705d1d6b33a00096a20de1ee52cba68e7a889ef
             env:
               TZ: ${TIMEZONE}
               FRONTEND_URL: "https://vymanager.${SECRET_DOMAIN}"
