@@ -178,7 +178,7 @@ spec:
             command: ["/bin/sh", "/scripts/init-ui.sh"]
             env:
               # renovate: datasource=github-releases depName=osm-search/nominatim-ui
-              NOMINATIM_UI_VERSION: "3.12.0"
+              NOMINATIM_UI_VERSION: v3.12.1
         containers:
           ui:
             image:
