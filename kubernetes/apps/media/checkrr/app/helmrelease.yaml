@@ -30,7 +30,7 @@ spec:
           app:
             image:
               repository: aetaric/checkrr
-              tag: 3.6.1@sha256:c817e081e9397c240e5b13b09363fe26c9f94248489d3b4f0279e67495b1f12e
+              tag: 3.7.0@sha256:912e42cd435163f94669419429ea8b49fb2a2482c02bf27df89b4860314cb4eb
             env:
               TZ: America/New_York
             args: ["-c", "/data/checkrr.yaml"]
