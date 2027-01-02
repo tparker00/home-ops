@@ -39,7 +39,7 @@ spec:
           frontend:
             image:
               repository: ghcr.io/community-vyprojects/vymanager-frontend
-              tag: beta@sha256:5064afd54930164246656f9b2e6a909bfa878f36790a44fda47364c51976070e
+              tag: beta@sha256:af728c67ae46083c592edfce76636db3c3956d80b03d8d88a799a44cad6f1370
             env:
               TZ: ${TIMEZONE}
               NODE_ENV: production
